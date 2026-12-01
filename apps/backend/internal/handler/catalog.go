@@ -102,7 +102,7 @@ func exerciseQuery(muscle, sub, category, keyword string) *gorm.DB {
 }
 
 // exerciseBrief 是列表接口下发的字段：列表页只用得到名称、部位、器材和缩略图。
-// 教学文案（Guide/Setup/Mistakes）每条上百字，动作库涨到 878 条时全量下发会到几百 KB，
+// 教学文案（Guide/Setup/Mistakes）每条上百字，动作库涨到几百条时全量下发会到几百 KB，
 // 而列表页一个字段都用不上——详情页单独走 /exercises/:id 取全量。
 type exerciseBrief struct {
 	ID        uint
@@ -114,10 +114,11 @@ type exerciseBrief struct {
 	ImageURL  string
 }
 
-// 列表分页：pageNo 从 1 开始，pageSize 默认 20、硬上限 200。
+// 列表分页：pageNo 从 1 开始，pageSize 默认 10、硬上限 200。
+// 默认值同时也是后台动作表格「一页几张缩略图」的量：20 张会顶到 CDN 的频次控制，压到 10。
 // 只暴露页号和页大小，不暴露 offset——调用方不需要知道偏移怎么算。
 const (
-	exercisePageSizeDefault = 20
+	exercisePageSizeDefault = 10
 	exercisePageSizeMax     = 200
 )
 
@@ -158,7 +159,7 @@ func exerciseList(c *gin.Context) {
 }
 
 // adminExerciseList 给后台表格用：编辑表单要 Guide/Setup/Mistakes 全字段，故不复用精简版。
-// 分页口径与小程序侧一致（pageNo/pageSize，默认 20）。
+// 分页口径与小程序侧一致（pageNo/pageSize，默认 10）。
 func adminExerciseList(c *gin.Context) {
 	muscle, sub, category, keyword := c.Query("muscle"), c.Query("sub"), c.Query("category"), c.Query("q")
 	pageNo, pageSize := parsePage(c.Query("pageNo"), c.Query("pageSize"))

@@ -10,6 +10,7 @@ import {
   Modal,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
@@ -144,7 +145,26 @@ interface ExerciseRefs {
   Templates: { ID: number; Name: string; Published: boolean }[];
   Drafts: number;
   Plans: number;
-}interface Part {
+}
+// 批量删除前的影响面：每条动作各自被多少模板/计划/草稿引用。
+// 数字是后端算好的，前端只负责汇总展示。
+interface BatchImpact {
+  ID: number;
+  Name: string;
+  Templates: number;
+  Published: number;
+  Plans: number;
+  Drafts: number;
+}
+// 批量删除确认弹窗里，每条动作右侧的引用摘要
+const batchRefText = (x: BatchImpact): string => {
+  const parts: string[] = [];
+  if (x.Templates) parts.push(`模板 ${x.Templates}`);
+  if (x.Plans) parts.push(`计划 ${x.Plans}`);
+  if (x.Drafts) parts.push(`草稿 ${x.Drafts}`);
+  return parts.length ? parts.join(" · ") : "无引用";
+};
+interface Part {
   Name: string;
   Subs: string[] | null;
 }
@@ -185,6 +205,23 @@ async function api<T>(
 const report = (err: unknown): void => {
   void message.error(err instanceof Error ? err.message : "操作失败");
 };
+// 启动时先单独问一次「现在登录着吗」。
+// 后台的登录态在 HttpOnly cookie 里，JS 读不到，只能靠 /me 探一次；
+// 这里走裸 fetch 而不是 api()：未登录时 api() 会甩一个 expired 事件出去，
+// 而此刻订阅方自己正在做判定，容易来回打架。
+// 返回 null 表示请求本身失败（断网/后端没起），调用方按未登录处理。
+async function probeAdmin(): Promise<{ admin: boolean } | null> {
+  try {
+    const r = await fetch("/api/admin/v1/me", {
+      headers: { "X-Gym-Admin": "1" },
+    });
+    if (!r.ok) return null;
+    const v = (await r.json()) as { admin?: boolean };
+    return { admin: !!v.admin };
+  } catch {
+    return null;
+  }
+}
 // 图片字段的填写说明：库里只存相对路径，域名由 config.ts 的 CDN_IMG 统一拼，
 // 所以这里顺手把当前前缀显示出来，换域名时一眼能看出后台拼的是哪个域
 const imageHint = (example: string): string =>
@@ -708,14 +745,146 @@ function CopyDayButton({
     </Button>
   );
 }
+// 侧栏页面清单。「操作记录」只对管理员开放，渲染时单独拼在后面。
+const PAGES = [
+  "训练模板",
+  "训练资料",
+  "鼓励语",
+  "健身搭子",
+  "会员管理",
+  "会员套餐",
+  "会员订单",
+  "用户反馈",
+];
+const DEFAULT_PAGE = PAGES[0];
+// 地址栏 hash 记着「当前在哪一页」，刷新、从收藏打开都能停在原处。
+// 这里没有真正的路由：hash 改动不产生历史条目、也不会打到后端，
+// 只是给页面状态一个能跨刷新活下来的落点。
+function pageFromHash(allowAudit = false): string | null {
+  let h = window.location.hash.replace(/^#\/?/, "");
+  if (!h) return null;
+  try {
+    h = decodeURIComponent(h);
+  } catch {
+    // hash 里有残缺的百分号编码（手改过 URL），当作没有
+    return null;
+  }
+  return PAGES.includes(h) || (allowAudit && h === "操作记录") ? h : null;
+}
+// 示范图的加载队列。
+// CDN 对这个域名开了频次控制：一页 20 张图瞬间并发会被回 514 Frequency Capped，
+// 表格里就随机破几个图（每次破的还不是同一张）。这里把并发压到 5 个，
+// 并对失败退避重试 —— 频谱是瞬时的，隔半秒再请求基本就能过。
+const IMG_CONCURRENCY = 4;
+let imgRunning = 0;
+const imgWaiting: (() => void)[] = [];
+function imgAcquire(): Promise<void> {
+  if (imgRunning < IMG_CONCURRENCY) {
+    imgRunning += 1;
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => imgWaiting.push(resolve));
+}
+function imgRelease(): void {
+  // 有排队的人就直接把令牌转交，不来回改计数
+  const next = imgWaiting.shift();
+  if (next) next();
+  else imgRunning -= 1;
+}
+// 带节流和重试的图片：拿到令牌才把地址挂到 <img> 上，
+// 这样一页 20 行不会在同一个瞬间把 20 个请求甩给 CDN。
+function Thumb({
+  src,
+  alt = "",
+  style,
+  className,
+}: {
+  src: string;
+  alt?: string;
+  style?: React.CSSProperties;
+  className?: string;
+}): React.JSX.Element {
+  const [active, setActive] = useState("");
+  const [tries, setTries] = useState(0);
+  const held = useRef(false);
+  useEffect(() => {
+    if (!src) return undefined;
+    let cancelled = false;
+    held.current = false;
+    setActive("");
+    void imgAcquire().then(() => {
+      if (cancelled) {
+        imgRelease();
+        return;
+      }
+      held.current = true;
+      setActive(src);
+    });
+    return (): void => {
+      cancelled = true;
+      // 图还没加载完就被卸载（翻页/换筛选）时令牌不能丢，否则排队的人永远等不到
+      if (held.current) {
+        held.current = false;
+        imgRelease();
+      }
+    };
+  }, [src]);
+  const settle = (): void => {
+    if (held.current) {
+      held.current = false;
+      imgRelease();
+    }
+  };
+  return (
+    <img
+      // 重试只换 key、不换地址：给 URL 加参数会变成 CDN 没见过的冷资源，
+      // 又要回源，反而更容易再吃一个 514。同一个地址重建元素，能命中 CDN 缓存。
+      key={tries}
+      src={active}
+      alt={alt}
+      className={className}
+      style={style}
+      loading="lazy"
+      decoding="async"
+      onLoad={settle}
+      onError={() => {
+        settle();
+        // 514 是瞬时限流：实测单张低频请求立刻就能通，成批并发才会被挡。
+        // 所以重试别抢跑，等这批请求散开（2s / 6s）再补，比 0.5s 连试三次有用。
+        if (tries < 2) {
+          window.setTimeout(() => setTries((t) => t + 1), tries === 0 ? 2000 : 6000);
+        }
+      }}
+    />
+  );
+}
+// 启动骨架：直接复用首页那套框架（深色侧栏 + 白色内容区），只把内容区换成转圈。
+// 好处是从骨架过渡到首页几乎没有视觉跳变；即便最终没登录，也只是框架让位给登录卡片，
+// 不会出现「先闪一屏登录表单、再整页换掉」的抖动。
+function Booting(): React.JSX.Element {
+  return (
+    <div className="layout booting">
+      <aside>
+        <strong>撸铁不求人</strong>
+        <small>管理后台</small>
+      </aside>
+      <main>
+        <Spin />
+      </main>
+    </div>
+  );
+}
 function Console(): React.JSX.Element {
-  const [logged, setLogged] = useState(false),
+  // 登录态三态：checking = 还没探完；in = 已登录；out = 未登录。
+  // 之前是个 false 起步的布尔值，于是每次刷新都必然先画一帧登录页，
+  // 等首屏那串请求跑完才切到首页 —— 视觉上就是「闪一下登录页」。
+  const [auth, setAuth] = useState<"checking" | "in" | "out">("checking"),
     [pwOpen, setPwOpen] = useState(false),
     // 导入弹窗：importKind 决定往哪个接口推，importText 是选中的文件内容
     [importKind, setImportKind] = useState<"exercises" | "plans" | null>(null),
     [importText, setImportText] = useState(""),
     [importName, setImportName] = useState(""),
-    [page, setPage] = useState("训练模板"),
+    [page, setPage] = useState<string>(() => pageFromHash() ?? DEFAULT_PAGE),
     [plans, setPlans] = useState<Plan[]>([]),
     [members, setMembers] = useState<Member[]>([]),
     [edit, setEdit] = useState<Plan | null>(null),
@@ -757,6 +926,11 @@ function Console(): React.JSX.Element {
     [refs, setRefs] = useState<ExerciseRefs | null>(null),
     [confirmName, setConfirmName] = useState(""),
     [deleting, setDeleting] = useState(false),
+    // 批量删除：selected 是勾选的 ID（跨页保留），batch 非空时确认弹窗开着，
+    // batch 里存的是后端算好的逐条影响面
+    [selected, setSelected] = useState<number[]>([]),
+    [batch, setBatch] = useState<BatchImpact[] | null>(null),
+    [batchBusy, setBatchBusy] = useState(false),
     [meta, setMeta] = useState<Meta | null>(null),
     [part, setPart] = useState(""),
     [gear, setGear] = useState(""),
@@ -764,9 +938,10 @@ function Console(): React.JSX.Element {
     [query, setQuery] = useState("");
   // 动作搜索框的防抖句柄：useRef 不参与渲染，不塞进上面那串 useState
   const kwTimer = useRef<number>(0);
-  // 动作表格一页 20 条：筛选和翻页都打到后端，878 条不可能一次拉完再本地筛。
+  // 动作表格一页 10 条：筛选和翻页都打到后端，878 条不可能一次拉完再本地筛。
+  // 一页的条数同时也是这一页要发的缩略图数量，20 张会顶到 CDN 的频次控制，压到 10。
   // 搜索框 onChange 每次都会调到这里，外面套了 300ms 防抖。
-  const CATALOG_PAGE = 20;
+  const CATALOG_PAGE = 10;
   // 有引用时要求输入动作名确认（和「注销账号」同一套交互），没有引用直接删
   const mustConfirm =
     !!refs && (refs.Templates.length > 0 || refs.Drafts > 0 || refs.Plans > 0);
@@ -797,6 +972,39 @@ function Console(): React.JSX.Element {
       setDeleting(false);
     }
   }
+  // 点「批量删除」先把影响面拉回来：被引用的动作会降级成自建动作，
+  // 这个后果得让用户在确认之前就看见，而不是删完才发现模板里空了
+  async function openBatchRemove(): Promise<void> {
+    if (selected.length === 0) return;
+    try {
+      setBatch(
+        await api<BatchImpact[]>("/exercises/batch-references", {
+          IDs: selected,
+        }),
+      );
+    } catch (e) {
+      report(e);
+    }
+  }
+  async function removeBatch(): Promise<void> {
+    if (!batch || batchBusy) return;
+    setBatchBusy(true);
+    try {
+      const r = await api<{ deleted: number }>("/exercises/batch-delete", {
+        IDs: batch.map((x) => x.ID),
+      });
+      setBatch(null);
+      setSelected([]);
+      // 动作库变了，模板编辑器的候选下次重新拉
+      setOptions([]);
+      await loadCatalog(catPage);
+      void message.success(`已删除 ${r.deleted} 条`);
+    } catch (e) {
+      report(e);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
   async function loadCatalog(
     pageNo: number,
     p = part,
@@ -813,6 +1021,13 @@ function Console(): React.JSX.Element {
     const r = await api<{ Items: Exercise[]; Total: number }>(
       "/exercises?" + qs.join("&"),
     );
+    // 删掉的刚好是当前页最后一条时，这一页会变成空页：直接退到新的最后一页，
+    // 免得用户对着空表格还以为数据没了
+    const lastPage = Math.max(1, Math.ceil(r.Total / CATALOG_PAGE));
+    if (!r.Items.length && pageNo > lastPage) {
+      await loadCatalog(lastPage, p, g, k);
+      return;
+    }
     setCatalog(r.Items);
     setCatTotal(r.Total);
     setCatPage(pageNo);
@@ -836,24 +1051,76 @@ function Console(): React.JSX.Element {
     if (options.length === 0) await loadOptions();
     setEdit(p);
   }
-  async function refresh(): Promise<void> {
-    const rows = await api<Plan[]>("/templates");
+  // 返回是否管理员：调用方紧接着要用它决定能不能恢复「操作记录」这类权限页，
+  // 而 setAdmin 要等下一次渲染才生效，闭包里读不到新值。
+  async function refresh(): Promise<boolean> {
+    // 模板 / 分类 / 身份三者互不依赖，一起发出去，不排队。
+    // 以前是串行三个来回，首屏要等最慢的那条，登录态判定也被拖在最后。
+    const [rows, mt, me] = await Promise.all([
+      api<Plan[]>("/templates"),
+      api<Meta>("/categories"),
+      api<{ admin: boolean }>("/me"),
+    ]);
     setPlans(rows);
-    setMeta(await api<Meta>("/categories"));
-    setAdmin((await api<{ admin: boolean }>("/me")).admin);
+    setMeta(mt);
+    setAdmin(me.admin);
     // 整页刷新把筛选一起清掉，保证界面上的筛选器和列表是同一套条件
     setPart("");
     setGear("");
     setKw("");
     await loadCatalog(1, "", "", "");
     setOptions([]);
-    setLogged(true);
+    return me.admin;
   }
+  // 把「当前停在哪一页」的数据补回来。默认页的模板表格 refresh 已经填过了，不必重复请求。
+  async function restorePage(isAdmin: boolean): Promise<void> {
+    // 上一任管理员退出、操作员登录时，地址栏可能还留着「操作记录」——退回去
+    if (page === "操作记录" && !isAdmin) {
+      setPage(DEFAULT_PAGE);
+      return;
+    }
+    if (page !== DEFAULT_PAGE) await openPage(page);
+  }
+  // 当前页写回地址栏。默认页不带 hash，URL 保持干净。
+  // replaceState 而不是 pushState：点菜单不该攒一堆历史，否则后退键要按很多次才出站
   useEffect(() => {
-    const expire = (): void => setLogged(false);
+    const base = window.location.pathname + window.location.search;
+    window.history.replaceState(
+      null,
+      "",
+      page === DEFAULT_PAGE ? base : base + "#" + encodeURIComponent(page),
+    );
+  }, [page]);
+  useEffect(() => {
+    const expire = (): void => setAuth("out");
     window.addEventListener("expired", expire);
-    void refresh().catch(() => {});
+    // 先单独探一次登录态（就一个轻请求），确认已登录就先切到首页骨架，
+    // 再把数据填进去。用户看到的是「后台正在加载」，而不是「登录页一闪」。
+    void (async (): Promise<void> => {
+      const me = await probeAdmin();
+      if (!me) {
+        setAuth("out");
+        return;
+      }
+      setAdmin(me.admin);
+      setAuth("in");
+      let isAdmin = me.admin;
+      try {
+        isAdmin = await refresh();
+      } catch (e) {
+        report(e);
+      }
+      // 刷新前停在哪页就回到哪页，把这页的数据补上
+      try {
+        await restorePage(isAdmin);
+      } catch (e) {
+        report(e);
+      }
+    })();
     return (): void => window.removeEventListener("expired", expire);
+    // 只在挂载时跑一次：refresh / restorePage 都是组件内函数，
+    // 塞进依赖数组会每渲染重跑，反而把首屏请求打爆
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   async function loadMembers(): Promise<void> {
     setMembers(await api<Member[]>("/members?id=" + encodeURIComponent(query)));
@@ -871,6 +1138,8 @@ function Console(): React.JSX.Element {
     );
   }
   async function openPage(p: string): Promise<void> {
+    // 离开动作库就把勾选清掉：下次回来不该还带着一批看不见的选中项
+    if (p !== "训练资料") setSelected([]);
     if (p === "操作记录") setAudit(await api<Audit[]>("/audit"));
     if (p === "会员套餐") setProducts(await api<Product[]>("/products"));
     if (p === "鼓励语")
@@ -943,7 +1212,9 @@ function Console(): React.JSX.Element {
       },
     });
   }
-  if (!logged)
+  // 登录态还没探出来时，先给骨架，别抢先画登录页
+  if (auth === "checking") return <Booting />;
+  if (auth === "out")
     return (
       <main className="login">
         <small>空白探索</small>
@@ -953,7 +1224,10 @@ function Console(): React.JSX.Element {
           onFinish={async (v: { Account: string; Password: string }) => {
             try {
               await api("/login", v);
-              await refresh();
+              // 先切界面再拉数据：登录成功后不该让按钮一直转圈等首屏那几个请求
+              setAuth("in");
+              const isAdmin = await refresh();
+              await restorePage(isAdmin);
             } catch (e) {
               report(e);
             }
@@ -987,22 +1261,24 @@ function Console(): React.JSX.Element {
   const unpushedCount = enabledEncouragements.filter(
     (e) => e.Status === "未推送",
   ).length;
+  // 批量删除弹窗的汇总：把逐条影响面加起来，用户一眼就能看出会动到多少东西
+  const batchTotal = (batch || []).reduce(
+    (acc, x) => ({
+      templates: acc.templates + x.Templates,
+      published: acc.published + x.Published,
+      plans: acc.plans + x.Plans,
+      drafts: acc.drafts + x.Drafts,
+    }),
+    { templates: 0, published: 0, plans: 0, drafts: 0 },
+  );
+  const batchRefs =
+    batchTotal.templates + batchTotal.plans + batchTotal.drafts;
   return (
     <div className="layout">
       <aside>
         <strong>撸铁不求人</strong>
         <small>管理后台</small>
-        {[
-          "训练模板",
-          "训练资料",
-          "鼓励语",
-          "健身搭子",
-          "会员管理",
-          "会员套餐",
-          "会员订单",
-          "用户反馈",
-          ...(admin ? ["操作记录"] : []),
-        ].map((p) => (
+        {[...PAGES, ...(admin ? ["操作记录"] : [])].map((p) => (
           <button
             key={p}
             aria-current={page === p}
@@ -1015,7 +1291,7 @@ function Console(): React.JSX.Element {
         <button
           onClick={() =>
             void api("/logout", {})
-              .then(() => setLogged(false))
+              .then(() => setAuth("out"))
               .catch(report)
           }
         >
@@ -1272,11 +1548,29 @@ function Console(): React.JSX.Element {
               >
                 导出
               </Button>
+              <Button
+                danger
+                disabled={selected.length === 0}
+                onClick={() => void openBatchRemove().catch(report)}
+              >
+                批量删除{selected.length > 0 ? `（已选 ${selected.length}）` : ""}
+              </Button>
+              {selected.length > 0 && (
+                <Button type="text" onClick={() => setSelected([])}>
+                  清空选择
+                </Button>
+              )}
             </Space>
             <Table
               rowKey="ID"
               dataSource={catalog}
               locale={{ emptyText: "没有符合条件的动作" }}
+              rowSelection={{
+                selectedRowKeys: selected,
+                // 跨页保留：可以在第 2 页勾几条、翻到第 5 页再勾几条，一起删
+                preserveSelectedRowKeys: true,
+                onChange: (keys) => setSelected(keys.map(Number)),
+              }}
               pagination={{
                 current: catPage,
                 pageSize: CATALOG_PAGE,
@@ -1292,9 +1586,8 @@ function Console(): React.JSX.Element {
                   render: (v: string, x: Exercise) => (
                     <Space>
                       {x.ImageURL && (
-                        <img
+                        <Thumb
                           src={imgUrl(x.ImageURL)}
-                          alt=""
                           style={{ width: 40, height: 40, objectFit: "contain" }}
                         />
                       )}
@@ -1306,7 +1599,12 @@ function Console(): React.JSX.Element {
                   title: "部位",
                   dataIndex: "Muscle",
                   width: 90,
-                  render: (v: string) => <Tag color="blue">{v || "-"}</Tag>,
+                  render: (v: string) => (
+                    // 部位用中性绿灰标签：默认的蓝色和这套墨绿主题不搭，一列蓝标签很跳
+                    <Tag bordered={false} style={{ background: "#eef1e8", color: "#4f5b45" }}>
+                      {v || "-"}
+                    </Tag>
+                  ),
                 },
                 {
                   title: "细分肌群",
@@ -1371,7 +1669,7 @@ function Console(): React.JSX.Element {
               rowKey="ID"
               dataSource={encouragements}
               locale={{ emptyText: "还没有文案，点「新增文案」写一句" }}
-              pagination={{ pageSize: 20, hideOnSinglePage: true }}
+              pagination={{ pageSize: 10, hideOnSinglePage: true }}
               columns={[
                 { title: "鼓励语", dataIndex: "Text" },
                 {
@@ -1550,7 +1848,7 @@ function Console(): React.JSX.Element {
               rowKey="ID"
               dataSource={buddies}
               locale={{ emptyText: "还没有搭子，点「新增搭子」传一张人物图" }}
-              pagination={{ pageSize: 20, hideOnSinglePage: true }}
+              pagination={{ pageSize: 10, hideOnSinglePage: true }}
               columns={[
                 {
                   title: "人物图",
@@ -2443,6 +2741,38 @@ function Console(): React.JSX.Element {
           )}
         </Modal>
         <Modal
+          open={!!batch}
+          title={`删除选中的 ${batch?.length ?? 0} 个动作？`}
+          okText="删除"
+          cancelText="取消"
+          okButtonProps={{ danger: true, loading: batchBusy }}
+          onOk={() => void removeBatch()}
+          onCancel={() => setBatch(null)}
+          width={640}
+        >
+          <p style={{ marginTop: 0 }}>
+            删除后不可恢复。被引用的动作会降级成「自建动作」——训练计划里照常能练，
+            只是失去教学详情。
+          </p>
+          {batchRefs > 0 ? (
+            <p>
+              涉及模板 {batchTotal.templates} 个（其中已发布{" "}
+              {batchTotal.published} 个）、个人计划 {batchTotal.plans} 个、草稿{" "}
+              {batchTotal.drafts} 个。已发布的模板会从小程序的推荐里消失。
+            </p>
+          ) : (
+            <p className="dim">选中的动作都没有被模板或计划引用。</p>
+          )}
+          <div className="batch-list">
+            {(batch || []).map((x) => (
+              <div className="line" key={x.ID}>
+                <span>{x.Name}</span>
+                <span className="dim">{batchRefText(x)}</span>
+              </div>
+            ))}
+          </div>
+        </Modal>
+        <Modal
           open={!!entry}
           title={entry?.ID ? "编辑动作资料" : "新增动作"}
           footer={null}
@@ -2456,9 +2786,11 @@ function Console(): React.JSX.Element {
               meta={meta}
               onDone={() => {
                 setEntry(null);
-                // 改了名字/新增/删除后，模板编辑器的候选要重新拉
+                // 改了名字/新增后，模板编辑器的候选要重新拉
                 setOptions([]);
-                void openPage("训练资料").catch(report);
+                // 只重拉当前页：以前这里是 openPage("训练资料")，内部固定 loadCatalog(1)，
+                // 于是在第 3 页改完一条就被弹回第 1 页，还得重新翻回去找刚改的那行
+                void loadCatalog(catPage).catch(report);
               }}
             />
           )}
@@ -2475,7 +2807,20 @@ function Console(): React.JSX.Element {
 createRoot(document.getElementById("root")!).render(
   <ConfigProvider
     locale={zhCN}
-    theme={{ token: { colorPrimary: "#222820", borderRadius: 8 } }}
+    theme={{
+      token: { colorPrimary: "#222820", borderRadius: 8 },
+      components: {
+        // 主色是近黑的墨绿，antd 由它派生出来的选中行底色是一整块深灰绿（#656962），
+        // 深色文字压在上面几乎看不清。这里显式给浅色，别让算法自己算。
+        Table: {
+          rowSelectedBg: "#eef3e6",
+          rowSelectedHoverBg: "#e4ecda",
+          rowHoverBg: "#f7f9f3",
+          headerBg: "#f4f6ef",
+          headerSplitColor: "transparent",
+        },
+      },
+    }}
   >
     <Console />
   </ConfigProvider>,

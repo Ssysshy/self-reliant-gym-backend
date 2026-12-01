@@ -1,0 +1,878 @@
+[
+  {
+    "ID": 11,
+    "Owner": 0,
+    "Name": "谭成义&凯圣王三分化",
+    "Days": [
+      {
+        "Weekday": 1,
+        "Focus": "推日 · 胸/肩中束/三头",
+        "Items": [
+          {
+            "ExerciseID": 14,
+            "Name": "杠铃平板卧推",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 15,
+            "Name": "上斜哑铃卧推",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 16,
+            "Name": "双杠臂屈伸",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 35,
+            "Name": "哑铃颈后臂屈伸",
+            "Sets": 4,
+            "Reps": 15,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 24,
+            "Name": "哑铃侧平举",
+            "Sets": 3,
+            "Reps": 20,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 2,
+        "Focus": "拉日 · 背/肩后束/二头",
+        "Items": [
+          {
+            "ExerciseID": 55,
+            "Name": "单臂钢线下拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 56,
+            "Name": "对握高位下拉",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 57,
+            "Name": "单臂器械划船",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 58,
+            "Name": "坐姿开肘划船",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 31,
+            "Name": "绳索弯举",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 3,
+        "Focus": "腿日 · 臀/后侧链/核心",
+        "Items": [
+          {
+            "ExerciseID": 59,
+            "Name": "单腿硬拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 60,
+            "Name": "保加利亚分腿蹲",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 75,
+            "Name": "反向哈克深蹲",
+            "Sets": 3,
+            "Reps": 15,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 62,
+            "Name": "罗马尼亚硬拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 63,
+            "Name": "山羊挺身",
+            "Sets": 3,
+            "Reps": 8,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 5,
+        "Focus": "推日 · 胸/肩中束/三头",
+        "Items": [
+          {
+            "ExerciseID": 14,
+            "Name": "杠铃平板卧推",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 15,
+            "Name": "上斜哑铃卧推",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 16,
+            "Name": "双杠臂屈伸",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 35,
+            "Name": "哑铃颈后臂屈伸",
+            "Sets": 4,
+            "Reps": 15,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 24,
+            "Name": "哑铃侧平举",
+            "Sets": 3,
+            "Reps": 20,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 6,
+        "Focus": "拉日 · 背/肩后束/二头",
+        "Items": [
+          {
+            "ExerciseID": 55,
+            "Name": "单臂钢线下拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 56,
+            "Name": "对握高位下拉",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 57,
+            "Name": "单臂器械划船",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 58,
+            "Name": "坐姿开肘划船",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 31,
+            "Name": "绳索弯举",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 7,
+        "Focus": "腿日 · 臀/后侧链/核心",
+        "Items": [
+          {
+            "ExerciseID": 59,
+            "Name": "单腿硬拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 60,
+            "Name": "保加利亚分腿蹲",
+            "Sets": 4,
+            "Reps": 10,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 75,
+            "Name": "反向哈克深蹲",
+            "Sets": 3,
+            "Reps": 15,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 62,
+            "Name": "罗马尼亚硬拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 63,
+            "Name": "山羊挺身",
+            "Sets": 3,
+            "Reps": 8,
+            "Rest": 60
+          }
+        ]
+      }
+    ],
+    "Meta": {
+      "Cover": "/assets/images/gym/plans/wkstcy3.png",
+      "Level": "中级",
+      "Minutes": 35,
+      "Kcal": 0,
+      "Blocks": [
+        {
+          "Title": "计划介绍",
+          "Text": "凯圣王 × 谭成义联名的推拉腿三分化：按发力模式把身体拆成推、拉、腿三个单元，练 3 天休 1 天，一周走完两轮循环，让每个部位每周被刺激两次。"
+        },
+        {
+          "Title": "计划结构",
+          "Lines": [
+            "① 推日 · 胸 / 三角肌中束 / 肱三头（推类核心）",
+            "② 拉日 · 背 / 三角肌后束 / 肱二头（拉类核心）",
+            "③ 腿日 · 臀 / 股四 / 腘绳（后侧链主导）"
+          ]
+        },
+        {
+          "Title": "核心理念",
+          "Text": "以杠铃卧推这类自由重量筛查并开发身体稳定性与协调性，而不是只靠器械堆容量。推日不再单独加推肩——卧推、上斜与双杠已经把前束喂饱，只补一个 Y 字侧平举专攻中束。"
+        },
+        {
+          "Title": "主项线性渐进",
+          "Lines": [
+            "卧推 15 → 12 → 10 → 8 → 6 次，正式组 RPE8，留约 2 次余量",
+            "提高强度时先减组再加组：2 组 × 6 → 3 组 × 6 → 4 组 × 6",
+            "复合动作不力竭，孤立动作可以做到力竭",
+            "每次训练只动一个变量：要么加重量，要么加组数"
+          ]
+        }
+      ]
+    },
+    "Published": true,
+    "Revision": 2
+  },
+  {
+    "ID": 12,
+    "Owner": 0,
+    "Name": "谭成义四分化",
+    "Days": [
+      {
+        "Weekday": 1,
+        "Focus": "胸 + 三头",
+        "Items": [
+          {
+            "ExerciseID": 64,
+            "Name": "史密斯卧推",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 9,
+            "Name": "器械上斜卧推（挂片器械）",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 12,
+            "Name": "坐姿蝴蝶机夹胸",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 65,
+            "Name": "坐姿下斜卧推",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 26,
+            "Name": "杠铃颈前推举",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 35,
+            "Name": "哑铃颈后臂屈伸",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 2,
+        "Focus": "背 + 二头",
+        "Items": [
+          {
+            "ExerciseID": 33,
+            "Name": "绳索直臂下压",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 2,
+            "Name": "坐姿划船",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 5,
+            "Name": "高位下拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 21,
+            "Name": "引体向上",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 28,
+            "Name": "杠铃弯举",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 4,
+        "Focus": "肩 + 手臂",
+        "Items": [
+          {
+            "ExerciseID": 67,
+            "Name": "坐姿反向飞鸟",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 68,
+            "Name": "史密斯推肩",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 69,
+            "Name": "哑铃前平举",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 24,
+            "Name": "哑铃侧平举",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 77,
+            "Name": "绳索站姿三头下压",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 29,
+            "Name": "哑铃交替弯举",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 5,
+        "Focus": "臀腿 + 腹",
+        "Items": [
+          {
+            "ExerciseID": 76,
+            "Name": "杠铃臀推",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 73,
+            "Name": "哑铃弓步蹲",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 59,
+            "Name": "单腿硬拉",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 90
+          },
+          {
+            "ExerciseID": 41,
+            "Name": "站姿提踵",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 46,
+            "Name": "悬垂举腿",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 47,
+            "Name": "绳索卷腹",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 45,
+            "Name": "卷腹",
+            "Sets": 4,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      }
+    ],
+    "Meta": {
+      "Cover": "/assets/images/gym/plans/tcy4.png",
+      "Level": "入门",
+      "Minutes": 41,
+      "Kcal": 0,
+      "Blocks": [
+        {
+          "Title": "计划介绍",
+          "Text": "谭成义的新手友好型四分化：一周练 4 天，按胸加三头、背加二头、肩加手臂、臀腿加腹拆成四份，其余时间留给恢复，节奏更适合上班族。"
+        },
+        {
+          "Title": "计划结构",
+          "Lines": [
+            "① 胸 + 肱三头",
+            "② 背 + 肱二头",
+            "③ 肩 + 手臂",
+            "④ 臀腿 + 腹"
+          ]
+        },
+        {
+          "Title": "核心理念",
+          "Text": "先把动作质量、力线与肩胛控制做对，再谈重量。每个动作统一 4 组 × 12 次，不堆花哨动作，把基础动作重复到标准为止。"
+        },
+        {
+          "Title": "执行要点",
+          "Lines": [
+            "大重量复合动作留余力，动作一变形就停",
+            "小重量孤立动作可以练到接近力竭",
+            "同一个部位之间至少留 48 小时恢复",
+            "先把基础动作练两个月，别急着换计划"
+          ]
+        }
+      ]
+    },
+    "Published": true,
+    "Revision": 2
+  },
+  {
+    "ID": 14,
+    "Owner": 0,
+    "Name": "男生入门三分化",
+    "Days": [
+      {
+        "Weekday": 1,
+        "Focus": "胸 + 肩",
+        "Items": [
+          {
+            "ExerciseID": 12,
+            "Name": "坐姿蝴蝶机夹胸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 65,
+            "Name": "坐姿下斜卧推",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 6,
+            "Name": "坐姿器械推肩",
+            "Sets": 3,
+            "Reps": 10,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 32,
+            "Name": "助力臂屈伸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 2,
+        "Focus": "背 + 肩",
+        "Items": [
+          {
+            "ExerciseID": 2,
+            "Name": "坐姿划船",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 27,
+            "Name": "绳索面拉",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 33,
+            "Name": "绳索直臂下压",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 3,
+        "Focus": "腿",
+        "Items": [
+          {
+            "ExerciseID": 75,
+            "Name": "反向哈克深蹲",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 39,
+            "Name": "坐姿腿屈伸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 7,
+            "Name": "坐姿腿弯举",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 5,
+        "Focus": "胸 + 肩",
+        "Items": [
+          {
+            "ExerciseID": 12,
+            "Name": "坐姿蝴蝶机夹胸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 65,
+            "Name": "坐姿下斜卧推",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 6,
+            "Name": "坐姿器械推肩",
+            "Sets": 3,
+            "Reps": 10,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 32,
+            "Name": "助力臂屈伸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 6,
+        "Focus": "背 + 肩",
+        "Items": [
+          {
+            "ExerciseID": 2,
+            "Name": "坐姿划船",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 27,
+            "Name": "绳索面拉",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 33,
+            "Name": "绳索直臂下压",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 7,
+        "Focus": "腿",
+        "Items": [
+          {
+            "ExerciseID": 75,
+            "Name": "反向哈克深蹲",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 39,
+            "Name": "坐姿腿屈伸",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 7,
+            "Name": "坐姿腿弯举",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      }
+    ],
+    "Meta": {
+      "Cover": "/assets/images/gym/plans/manrumen3.png",
+      "Level": "入门",
+      "Minutes": 40,
+      "Kcal": 0,
+      "Blocks": [
+        {
+          "Title": "计划介绍",
+          "Text": "新手进阶推拉腿三分化计划:每周训练3-6次，把全身按「推/拉/腿」三条动作链分成三个训练日循环。"
+        },
+        {
+          "Title": "计划结构",
+          "Lines": [
+            "①推日: 胸+肩前中束+三头。先做弹力带拉开、Y字抬手、泡沫轴胸椎滚压等激活热身，再进入器械推胸、蝴蝶机夹胸、哑铃颈后臂屈伸",
+            "宽背阔，再以哑铃站姿弯举收尾",
+            "②拉日: 背+二头。坐姿器械划船打底、高位下拉拓",
+            "③腿日: 腿+腹。腿屈伸预热关节后接高脚杯深蹲、行走箭步蹲两大主项，最后卷腹收尾"
+          ]
+        },
+        {
+          "Title": "核心理念",
+          "Text": "推类动作(胸推/肩推/臂屈伸)互相协同、拉类动作(划船/下拉/弯举)互相协同，分在两天互不抢恢复;腿部独占一天保证深蹲类大动作的训练质量。"
+        }
+      ]
+    },
+    "Published": true,
+    "Revision": 11
+  },
+  {
+    "ID": 15,
+    "Owner": 0,
+    "Name": "女生入门三分化",
+    "Days": [
+      {
+        "Weekday": 1,
+        "Focus": "臀",
+        "Items": [
+          {
+            "ExerciseID": 76,
+            "Name": "杠铃臀推",
+            "Sets": 3,
+            "Reps": 10,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 4,
+            "Name": "哑铃杯式深蹲",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 62,
+            "Name": "罗马尼亚硬拉",
+            "Sets": 3,
+            "Reps": 10,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 43,
+            "Name": "坐姿髋外展",
+            "Sets": 3,
+            "Reps": 15,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 7,
+            "Name": "坐姿腿弯举",
+            "Sets": 3,
+            "Reps": 10,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 3,
+        "Focus": "背 + 肩 + 三头",
+        "Items": [
+          {
+            "ExerciseID": 22,
+            "Name": "坐姿绳索划船",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 6,
+            "Name": "坐姿器械推肩",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 27,
+            "Name": "绳索面拉",
+            "Sets": 3,
+            "Reps": 15,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 77,
+            "Name": "绳索站姿三头下压",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          }
+        ]
+      },
+      {
+        "Weekday": 5,
+        "Focus": "全身核心",
+        "Items": [
+          {
+            "ExerciseID": 78,
+            "Name": "哑铃硬拉",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 60,
+            "Name": "保加利亚分腿蹲",
+            "Sets": 3,
+            "Reps": 12,
+            "Rest": 60
+          },
+          {
+            "ExerciseID": 76,
+            "Name": "杠铃臀推",
+            "Sets": 3,
+            "Reps": 15,
+            "Rest": 60
+          }
+        ]
+      }
+    ],
+    "Meta": {
+      "Cover": "/assets/images/gym/plans/womenrumen3.png",
+      "Level": "入门",
+      "Minutes": 40,
+      "Kcal": 0,
+      "Blocks": [
+        {
+          "Title": "计划介绍",
+          "Text": "本计划专为女性设计的三分化训练，每周3练，将训练拆分为「臀腿日/上肢日/全身核心日」。以臀部与下肢塑形为核心，兼顾肩背线条与核心力量，动作选择规避了对腰椎压力过大的大重量颈后深蹲，更适合女性身体结构与恢复节奏。"
+        },
+        {
+          "Title": "计划优点",
+          "Text": "臀腿高频刺激契合女性下肢肌群恢复快、塑形诉求高的特点;上肢以背肩为主、胸为辅，帮助改善圆肩体态、塑造紧致肩背线条;全身核心日提升代谢消耗，训练与塑形两不误。"
+        },
+        {
+          "Title": "为什么这么安排",
+          "Text": "采用2:1的下肢优先容量分配;\n女性上肢相对较弱、下肢肌群占比高且恢复较快，因此\n多选用器械与固定轨迹动作，降低学习门槛与受伤风\n险;\n组间休息控制在45-90秒，保持中高次数(12-15\n次)以强化肌耐力与线条感。"
+        },
+        {
+          "Title": "注意事项",
+          "Lines": [
+            "1.生理期:前1-3天如感不适，可将训练强度减半或改为散步等低强度活动，避免倒置与高冲击动作;痛经严重时建议完全休息，不硬练",
+            "期训练",
+            "2.孕期:怀孕期间应先咨询医生，本计划不适用于孕",
+            "时减少深度",
+            "2.深蹲类动作保持膝盖与脚尖方向一致，膝关节不适",
+            "3.每次训练前认真完成热身，训练后进行拉伸放松",
+            "4.循序渐进增加重量，动作质量优先于重量。"
+          ]
+        }
+      ]
+    },
+    "Published": true,
+    "Revision": 9
+  }
+]

@@ -56,12 +56,40 @@ h1 {
 .ant-table-wrapper {
   margin-top: 24px;
 }
+/* 选中行：浅绿底 + 左侧一条墨绿色条，和侧栏高亮同一个色系。
+   加 #root 前缀是为了在优先级上压过 antd 运行时插进来的样式
+   —— 同权重时谁胜出取决于 style 标签插入顺序，不可靠。 */
+#root .ant-table-tbody > tr.ant-table-row-selected > td {
+  background: #eef3e6;
+  /* 行分隔线也压淡：不然一整块绿底被白线切成一条条，显得碎 */
+  border-bottom-color: #e3e9d9;
+}
+#root .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+  background: #e4ecda;
+}
+#root .ant-table-tbody > tr.ant-table-row-selected > td:first-child {
+  box-shadow: inset 3px 0 0 #6b7f4a;
+}
+/* 未选中的行悬停给一层更淡的绿，和选中态拉开层次 */
+#root .ant-table-tbody > tr.ant-table-row:hover > td {
+  background: #f7f9f3;
+}
+/* 勾选换背景时不至于一下子跳过去 */
+#root .ant-table-tbody > tr > td {
+  transition: background 0.15s ease;
+}
 .login {
   max-width: 450px;
   margin: 10vh auto;
   background: white;
   border: 1px solid #dedfd8;
   padding: 40px;
+}
+/* 启动骨架：侧栏先占位，内容区居中一个小转圈，等登录态和首屏数据落地 */
+.booting main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .line {
   display: flex;
@@ -123,6 +151,19 @@ section {
 .meta-block {
   border-color: #e6e6e0;
   background: #fafaf8;
+}
+
+/* 批量删除确认弹窗里的动作清单：一次可能上百条，限高滚动 */
+.batch-list {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 12px;
+}
+.batch-list .line {
+  justify-content: space-between;
 }
 
 /* 备案号：后台每个页面（含登录页）底部居中 */
