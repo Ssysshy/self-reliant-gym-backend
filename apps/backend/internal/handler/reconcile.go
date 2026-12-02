@@ -66,7 +66,7 @@ func xpay(ctx context.Context, path string, params gin.H, out any) error {
 	if e != nil {
 		return e
 	}
-	query := url.Values{"access_token": {token}, "pay_sig": {sign(os.Getenv("XPAY_KEY"), path+"&"+string(raw))}}
+	query := url.Values{"access_token": {token}, "pay_sig": {sign(xpayKey(), path+"&"+string(raw))}}
 	return wechatPost(ctx, "https://api.weixin.qq.com"+path+"?"+query.Encode(), raw, out)
 }
 
@@ -87,7 +87,7 @@ func checkOrder(ctx context.Context, o Order) error {
 		Errcode int
 		Order   ChannelOrder
 	}
-	if e := xpay(ctx, "/xpay/query_order", gin.H{"openid": u.OpenID, "env": 0, "order_id": o.ID}, &res); e != nil {
+	if e := xpay(ctx, "/xpay/query_order", gin.H{"openid": u.OpenID, "env": xpayEnv(), "order_id": o.ID}, &res); e != nil {
 		return e
 	}
 	v := res.Order
@@ -129,7 +129,7 @@ func checkOrder(ctx context.Context, o Order) error {
 		return e
 	}
 	var ack struct{ Errcode int }
-	if e = xpay(ctx, "/xpay/notify_provide_goods", gin.H{"order_id": o.ID, "env": 0}, &ack); e != nil {
+	if e = xpay(ctx, "/xpay/notify_provide_goods", gin.H{"order_id": o.ID, "env": xpayEnv()}, &ack); e != nil {
 		return e
 	}
 	if ack.Errcode != 0 {
@@ -165,7 +165,7 @@ func reconcile(c *gin.Context) {
 }
 
 func watchOrders() {
-	if os.Getenv("XPAY_KEY") == "" {
+	if xpayKey() == "" {
 		return
 	}
 	ticker := time.NewTicker(5 * time.Minute)
