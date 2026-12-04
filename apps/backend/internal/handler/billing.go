@@ -59,7 +59,7 @@ func purchase(c *gin.Context) {
 	// 商品 ID 优先取档位里维护的那一列，没填才回落环境变量（存量三档就是这种情况）
 	product := xpayID(sku)
 	offer := os.Getenv("XPAY_OFFER")
-	appKey := os.Getenv("XPAY_KEY")
+	appKey := xpayKey()
 	if !ready(sku) || offer == "" || appKey == "" {
 		fail(c, 503, "该套餐尚未开放购买")
 		return
@@ -92,7 +92,7 @@ func purchase(c *gin.Context) {
 		save(c, nil, e)
 		return
 	}
-	raw, _ := json.Marshal(gin.H{"offerId": offer, "buyQuantity": 1, "env": 0, "currencyType": "CNY", "productId": product, "goodsPrice": price, "outTradeNo": order.ID, "attach": order.ID})
+	raw, _ := json.Marshal(gin.H{"offerId": offer, "buyQuantity": 1, "env": xpayEnv(), "currencyType": "CNY", "productId": product, "goodsPrice": price, "outTradeNo": order.ID, "attach": order.ID})
 	c.JSON(200, gin.H{"mode": "short_series_goods", "signData": string(raw), "paySig": sign(appKey, "requestVirtualPayment&"+string(raw)), "signature": sign(w.Key, string(raw))})
 }
 func authenticatedPush(c *gin.Context, encrypted string) bool {
@@ -155,7 +155,7 @@ func notifications(c *gin.Context) {
 		}
 		WeChatPayInfo struct{ MchOrderNo string }
 	}
-	if !ok || json.Unmarshal(data, &event) != nil || event.Env != 0 {
+	if !ok || json.Unmarshal(data, &event) != nil || event.Env != xpayEnv() {
 		fail(c, 422, "事件不可处理")
 		return
 	}

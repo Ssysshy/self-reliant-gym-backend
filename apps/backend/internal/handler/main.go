@@ -293,6 +293,8 @@ func Run() {
 	u.POST("/orders/:id/reconcile", reconcile)
 	a.GET("/orders", orders)
 	catalogProducts(u, a)
+	// 档位默认值由 catalogProducts 落库，所以体检放在它后面
+	reportBillingConfig()
 	encouragementRoutes(api, a)
 	buddyRoutes(api, u, a)
 	staffGrants(a)

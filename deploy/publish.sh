@@ -128,7 +128,7 @@ if [ "$SYNC_CONFIG" -eq 1 ]; then
     scp "$ROOT/$ENV_SRC" "$REMOTE:$REMOTE_PATH/.env"
     echo "    $ENV_SRC → 服务器 .env"
   else
-    echo "    本地没有 $ENV_SRC，跳过（服务器需要自己准备）"
+    echo "    本地没有 ${ENV_SRC}，跳过（服务器需要自己准备）"
   fi
 else
   # 关键前置：服务器上只有镜像、没有源码，compose 和 .env 必须在
@@ -158,6 +158,31 @@ echo "==> 重建并启动服务"
 # --remove-orphans：compose 里已经没有 mysql 服务了，但不加这个参数，服务器上残留的
 # 旧 mysql 容器会继续占着 197MB 内存跑，而且看起来"一切正常"
 ssh "$REMOTE" "set -e; cd '$REMOTE_PATH' && docker compose --env-file .env $COMPOSE_ARGS up -d --remove-orphans"
+
+# 记下这一版，rollback.sh 靠它判断「上一版」是哪一版。
+# 记的是镜像 ID 而不只是时间：同一个镜像包重复发（--skip-build、只补配置）不该占掉一格
+# 历史，否则回滚会回到一个和当前一模一样的版本上。
+echo "==> 记录发布版本"
+TAR_NAME="$(cat "$ROOT/deploy/dist/.last-archive" 2>/dev/null || true)"
+if [ -z "$TAR_NAME" ]; then
+  # 旧版 build.sh 不写这个标记文件，退化成「base/ 里最新归档的那份」
+  TAR_NAME="$({ ls -t "$ROOT"/base/gym-images-*.tar 2>/dev/null || true; } | head -1 | sed 's|.*/||')"
+fi
+TAR_NAME="${TAR_NAME:-unknown}"
+GIT_REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+# 镜像名从 compose 推导（config --images），不在脚本里再抄一份「名字必须对齐」的约定
+IMAGES="$(ssh "$REMOTE" "cd '$REMOTE_PATH' && docker compose --env-file .env $COMPOSE_ARGS config --images 2>/dev/null | sort -u" || true)"
+STATE=""
+for img in $IMAGES; do
+  STATE="$STATE$img=$(ssh "$REMOTE" "docker image inspect --format '{{.ID}}' '$img' 2>/dev/null" || true) "
+done
+STATE="${STATE:-unknown}"
+# 写失败不算发布失败——镜像已经在跑了，这里只是让回滚有据可查，别把成功的发布报成失败
+if ! printf '%s\t%s\t%s\t%s\n' "$(date +%Y%m%d%H%M%S)" "$TAR_NAME" "$GIT_REV" "$STATE" \
+  | ssh "$REMOTE" "cat >> '$REMOTE_PATH/deploy/releases.log'"; then
+  echo "    警告：版本记录没写进去（部署本身成功），rollback.sh 会看不到这一版"
+fi
+echo "    $TAR_NAME"
 
 echo "==> 服务状态"
 ssh "$REMOTE" "cd '$REMOTE_PATH' && docker compose --env-file .env $COMPOSE_ARGS ps"

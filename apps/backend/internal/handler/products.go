@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -35,11 +36,67 @@ func xpayID(p Product) string {
 	return os.Getenv("XPAY_PRODUCT_" + strconv.Itoa(p.Days))
 }
 
+// xpayEnv 返回对接的虚拟支付环境：0 现网、1 沙箱。
+// 沙箱没有真实扣款，用来把下单→回调→发货整条链路跑通；苹果支付不支持沙箱，iOS 只能走现网。
+func xpayEnv() int {
+	if os.Getenv("XPAY_ENV") == "1" {
+		return 1
+	}
+	return 0
+}
+
+// xpayKey 返回与当前环境配对的 AppKey。沙箱和现网是两把不同的钥匙，
+// 拿错签出来的 pay_sig 会被微信判为无效，报错信息只会说签名错误。
+func xpayKey() string {
+	if xpayEnv() == 1 {
+		return os.Getenv("XPAY_SANDBOX_KEY")
+	}
+	return os.Getenv("XPAY_KEY")
+}
+
 // ready 判断这一档现在能不能真的下单：商品 ID、售价、密钥、推送配置缺一个都会在 purchase 里 503。
 func ready(p Product) bool {
 	return p.Price > 0 && xpayID(p) != "" &&
-		os.Getenv("XPAY_OFFER") != "" && os.Getenv("XPAY_KEY") != "" &&
+		os.Getenv("XPAY_OFFER") != "" && xpayKey() != "" &&
 		os.Getenv("WX_PUSH_TOKEN") != "" && os.Getenv("WX_PUSH_AES") != ""
+}
+
+// reportBillingConfig 在启动时打一行支付配置体检结果。
+// 缺配置不会拦住启动（会员页按 ready 显示「暂未开放」），但上线时最容易漏，
+// 与其对着会员页猜，不如启动日志直接说缺哪一个。
+func reportBillingConfig() {
+	missing := []string{}
+	for _, k := range []string{"XPAY_OFFER", "WX_PUSH_TOKEN", "WX_PUSH_AES"} {
+		if os.Getenv(k) == "" {
+			missing = append(missing, k)
+		}
+	}
+	key := "XPAY_KEY"
+	if xpayEnv() == 1 {
+		key = "XPAY_SANDBOX_KEY"
+	}
+	if os.Getenv(key) == "" {
+		missing = append(missing, key)
+	}
+	env := "现网"
+	if xpayEnv() == 1 {
+		env = "沙箱"
+	}
+	if len(missing) > 0 {
+		log.Printf("虚拟支付未配置完整（%s）：缺少 %s，会员页会显示「暂未开放」", env, strings.Join(missing, "、"))
+		return
+	}
+	var v []Product
+	if e := db.Where("enabled=true").Order("days").Find(&v).Error; e != nil {
+		log.Printf("虚拟支付配置检查失败：%v", e)
+		return
+	}
+	for _, p := range v {
+		if xpayID(p) == "" {
+			log.Printf("虚拟支付：%d 天档位缺少商品 ID，会员页会显示「暂未开放」", p.Days)
+		}
+	}
+	log.Printf("虚拟支付已就绪（%s），在售 %d 档", env, len(v))
 }
 
 // fill 下发前把算出来的字段填好，前端不用自己拼环境变量。

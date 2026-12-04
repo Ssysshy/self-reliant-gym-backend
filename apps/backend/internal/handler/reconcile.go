@@ -5,16 +5,25 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
 	"sync"
 	"time"
 )
+
+// channelError 是渠道明确给出的答复：errcode、或「渠道里没有这笔单」「还没支付」这类状态。
+// 只有这类错误原样透给调用方；数据库和连接错误仍然收敛成通用文案，免得把内部细节露到小程序上。
+// 之前所有失败都压成一句「渠道尚未确认」，排查时完全看不出是签名错、道具没发布还是压根没付。
+type channelError struct{ msg string }
+
+func (e channelError) Error() string { return e.msg }
 
 var channelClient = http.Client{Timeout: 8 * time.Second}
 var credentials struct {
@@ -47,14 +56,17 @@ func access(ctx context.Context) (string, error) {
 	}
 	raw, _ := json.Marshal(gin.H{"grant_type": "client_credential", "appid": os.Getenv("WX_APP_ID"), "secret": os.Getenv("WX_SECRET")})
 	var res struct {
-		Token  string `json:"access_token"`
-		Expiry int    `json:"expires_in"`
+		Token   string `json:"access_token"`
+		Expiry  int    `json:"expires_in"`
+		Errcode int    `json:"errcode"`
+		Errmsg  string `json:"errmsg"`
 	}
 	if e := wechatPost(ctx, "https://api.weixin.qq.com/cgi-bin/stable_token", raw, &res); e != nil {
 		return "", e
 	}
+	// 取不到 token 最常见的是 IP 白名单没配（40164），把 errcode 带出来才查得动
 	if res.Token == "" {
-		return "", errors.New("获取微信凭证失败")
+		return "", channelError{fmt.Sprintf("获取 access_token 失败 %d %s", res.Errcode, res.Errmsg)}
 	}
 	credentials.token = res.Token
 	credentials.until = time.Now().Add(time.Duration(res.Expiry-120) * time.Second)
@@ -66,7 +78,7 @@ func xpay(ctx context.Context, path string, params gin.H, out any) error {
 	if e != nil {
 		return e
 	}
-	query := url.Values{"access_token": {token}, "pay_sig": {sign(os.Getenv("XPAY_KEY"), path+"&"+string(raw))}}
+	query := url.Values{"access_token": {token}, "pay_sig": {sign(xpayKey(), path+"&"+string(raw))}}
 	return wechatPost(ctx, "https://api.weixin.qq.com"+path+"?"+query.Encode(), raw, out)
 }
 
@@ -85,20 +97,26 @@ func checkOrder(ctx context.Context, o Order) error {
 	}
 	var res struct {
 		Errcode int
+		Errmsg  string `json:"errmsg"`
 		Order   ChannelOrder
 	}
-	if e := xpay(ctx, "/xpay/query_order", gin.H{"openid": u.OpenID, "env": 0, "order_id": o.ID}, &res); e != nil {
+	if e := xpay(ctx, "/xpay/query_order", gin.H{"openid": u.OpenID, "env": xpayEnv(), "order_id": o.ID}, &res); e != nil {
 		return e
 	}
 	v := res.Order
-	if res.Errcode != 0 || v.ID != o.ID {
-		return errors.New("渠道尚未确认订单")
+	if res.Errcode != 0 {
+		return channelError{fmt.Sprintf("查询订单返回 %d %s", res.Errcode, res.Errmsg)}
+	}
+	// 渠道查不到这笔单，通常是支付压根没发起：商品 ID 填错、道具没发布、售价与道具不一致都走这里
+	if v.ID != o.ID {
+		return channelError{"渠道里没有这笔订单，支付可能没有真正发起"}
 	}
 	if v.Status == 6 {
 		return db.Model(&Order{}).Where("id=? AND status=?", o.ID, "待支付").Update("status", "已关闭").Error
 	}
+	// 以前这里直接 return nil，小程序会提示「已刷新」，但订单其实仍是待支付，看着像成功了
 	if v.Status != 2 {
-		return nil
+		return channelError{fmt.Sprintf("渠道状态 %d，尚未支付", v.Status)}
 	}
 	if v.Fee != o.Price || v.Platform == "" || (v.Type != 0 && v.Type != 7) {
 		return conflict
@@ -129,7 +147,7 @@ func checkOrder(ctx context.Context, o Order) error {
 		return e
 	}
 	var ack struct{ Errcode int }
-	if e = xpay(ctx, "/xpay/notify_provide_goods", gin.H{"order_id": o.ID, "env": 0}, &ack); e != nil {
+	if e = xpay(ctx, "/xpay/notify_provide_goods", gin.H{"order_id": o.ID, "env": xpayEnv()}, &ack); e != nil {
 		return e
 	}
 	if ack.Errcode != 0 {
@@ -158,6 +176,12 @@ func reconcile(c *gin.Context) {
 		return
 	}
 	if e := checkOrder(c.Request.Context(), o); e != nil {
+		log.Printf("查单未通过 order=%s: %v", o.ID, e)
+		var ce channelError
+		if errors.As(e, &ce) {
+			fail(c, 502, "渠道尚未确认（"+ce.msg+"）")
+			return
+		}
 		fail(c, 502, "渠道尚未确认，请稍后再查")
 		return
 	}
@@ -165,7 +189,7 @@ func reconcile(c *gin.Context) {
 }
 
 func watchOrders() {
-	if os.Getenv("XPAY_KEY") == "" {
+	if xpayKey() == "" {
 		return
 	}
 	ticker := time.NewTicker(5 * time.Minute)

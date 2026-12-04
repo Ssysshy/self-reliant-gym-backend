@@ -61,6 +61,9 @@ ARCHIVE="$ROOT/base"
 mkdir -p "$ARCHIVE"
 SAVED="$ARCHIVE/gym-images-$(date +%Y%m%d%H%M).tar"
 cp "$TAR" "$SAVED"
+# 记下这次归档叫什么，publish.sh 发完会把它写进服务器上的版本记录，
+# rollback.sh 靠这条记录精确取回「上一版」的镜像包
+printf '%s\n' "$(basename "$SAVED")" >"$STAGE/.last-archive"
 echo
 echo "    已归档：base/$(basename "$SAVED")"
 ls -lh "$SAVED" | sed 's/^/    /'

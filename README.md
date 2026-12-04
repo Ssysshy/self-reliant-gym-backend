@@ -137,7 +137,7 @@ ssh user@<服务器> 'cd <仓库路径> && docker compose --env-file .env -f dep
 ./deploy/publish.sh user@1.2.3.4 --config --env .env.production   # 传生产配置
 ```
 
-它按顺序做：连通性检查 → 调 `build.sh` 构建 → 建远程目录 → `scp` 上传镜像包 → `docker load` → `docker compose up -d`（不带 `--build`）→ 打印 `ps` 和内存占用。任何一步失败立即退出，不会留下半启动状态。
+它按顺序做：连通性检查 → 调 `build.sh` 构建 → 建远程目录 → `scp` 上传镜像包 → `docker load` → `docker compose up -d`（不带 `--build`）→ 记一条版本记录 → 打印 `ps` 和内存占用。任何一步失败立即退出，不会留下半启动状态。
 
 | 参数 | 作用 |
 |---|---|
@@ -153,6 +153,36 @@ ssh user@<服务器> 'cd <仓库路径> && docker compose --env-file .env -f dep
 - **不用 `rsync`**，只用 `scp` + `ssh`，服务器不需要额外装东西。
 
 建议先配好免密钥登录（`ssh-copy-id user@host`），否则连通性检查、建目录、传包、load、up、ps 每一步都要输一次密码。
+
+### 一键回滚
+
+```bash
+./deploy/rollback.sh user@1.2.3.4              # 回到上一版（先确认再执行）
+./deploy/rollback.sh user@1.2.3.4 --list       # 先看发布历史，再决定回哪一版
+./deploy/rollback.sh user@1.2.3.4 --to 202612011502
+./deploy/rollback.sh user@1.2.3.4 --dry-run    # 只打印会做什么，不碰服务器
+./deploy/rollback.sh user@1.2.3.4 --yes        # 线上已经挂了、不想再敲一次 y
+```
+
+`publish.sh` 每成功发一次就往服务器 `deploy/releases.log` 追加一行：时间、镜像包名、git 短版本、两个镜像 ID。回滚时脚本不假设「最后一行就是当前版本」，而是现场问 docker 线上跑的是哪两个 ID，拿它去记录里定位，再取前一条——所以**连续回滚两次会一路往更早走**，不会在同两版之间来回横跳。
+
+| 参数 | 作用 |
+|---|---|
+| `--path <dir>` | 服务器上的目录，默认 `/opt/gym` |
+| `--list` | 只列发布历史（新 → 旧），标出当前在跑的是哪一条 |
+| `--to <版本>` | 回到指定版本，接时间戳（`202612011502`）或镜像包名 |
+| `--yes` | 跳过确认 |
+| `--dry-run` | 只打印计划 |
+
+只回滚容器镜像，这四样故意不动：**数据库、compose、`.env`、证书**。数据库之所以能不动，是因为 `migrations/*.sql` 全是建表、加列，没有 `DROP`/`RENAME`/`TRUNCATE`，旧版本读新库照常跑，只是不认识新加的表和列；真要退数据只能用 `deploy/backup.sh` 的备份，那是另一件事。
+
+三个刻意的设计：
+
+- **镜像从哪来分三档**：服务器上还留着这套镜像（之前 load 过、只是 tag 被顶掉了）就只 `docker tag` 切回去，不传文件；否则用本机 `base/` 里的归档；再否则读服务器 `deploy/releases/`。前一种在「发版失败、反复回滚」时能省掉每次 42MB。
+- **加载后校验镜像 ID**，和目标记录对不上就停住、不重启。带着错的镜像起来比现在这一版更糟。
+- **全程不传 `.env`**，也不会帮你改 `.env`。改配置导致的问题回滚救不了，别指望它。
+
+记录机制上线前发的版本没有 `releases.log`，这时脚本退化成按本机 `base/` 里最新的归档当当前版本，并在输出里明确说这是推测；线上镜像认不出是哪一版时它直接拒绝猜，要求用 `--list` + `--to` 指定。
 
 ### 后台访问方式（公网 8080 已关闭）
 
