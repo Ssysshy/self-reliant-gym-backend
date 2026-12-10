@@ -24,13 +24,13 @@ import (
 
 // 拍照识器材的次数规则：
 //   - 非会员终身 3 次体验（trial_bonus 预留给后续激励广告，看一次加一次）
-//   - 会员每天 30 次
+//   - 会员每天 20 次
 //
 // 识别结果按图片 hash 缓存 30 天：同一张图重复识别不再产生模型费用，
 // 但次数照扣——否则用户会拿同一张图反复点，账就对不上了。
 const (
 	gearTrialLimit    = 3
-	gearDailyLimit    = 30
+	gearDailyLimit    = 20
 	gearImageMax      = 6 << 20
 	gearCacheDays     = 30
 	gearHistoryKeep   = 5
@@ -117,10 +117,11 @@ type gearExerciseBrief struct {
 
 // gearQuotaState 直接下发给小程序，字段名沿用项目里的 PascalCase。
 type gearQuotaState struct {
-	Member    bool
-	Limit     int
-	Used      int
-	Remaining int
+	Member      bool
+	Limit       int
+	MemberLimit int
+	Used        int
+	Remaining   int
 }
 
 type gearUsage struct{ In, Out int }
@@ -544,9 +545,9 @@ func gearResponse(a gearAdvice, q gearQuotaState, cached bool, historyID uint) g
 
 func gearQuotaMessage(member bool) string {
 	if member {
-		return "今天的 30 次已经用完了，明天再来"
+		return fmt.Sprintf("今天的 %d 次已经用完了，明天再来", gearDailyLimit)
 	}
-	return "3 次免费体验已经用完，开通会员每天可识别 30 次"
+	return fmt.Sprintf("3 次免费体验已经用完，开通会员每天可识别 %d 次", gearDailyLimit)
 }
 
 func gearState(userID uint, member bool) (gearQuotaState, error) {
@@ -561,10 +562,10 @@ func gearState(userID uint, member bool) (gearQuotaState, error) {
 		if !row.Day.IsZero() && row.Day.In(gearZone).Format("2006-01-02") == gearDay() {
 			used = row.DayUsed
 		}
-		return gearQuotaState{Member: true, Limit: gearDailyLimit, Used: used, Remaining: max(gearDailyLimit-used, 0)}, nil
+		return gearQuotaState{Member: true, Limit: gearDailyLimit, MemberLimit: gearDailyLimit, Used: used, Remaining: max(gearDailyLimit-used, 0)}, nil
 	}
 	limit := gearTrialLimit + max(row.TrialBonus, 0)
-	return gearQuotaState{Member: false, Limit: limit, Used: row.TrialUsed, Remaining: max(limit-row.TrialUsed, 0)}, nil
+	return gearQuotaState{Member: false, Limit: limit, MemberLimit: gearDailyLimit, Used: row.TrialUsed, Remaining: max(limit-row.TrialUsed, 0)}, nil
 }
 
 // takeGearQuota 用条件 UPDATE 扣次数：并发请求里只有一个能拿到最后 1 次，

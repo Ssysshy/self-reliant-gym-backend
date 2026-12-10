@@ -271,7 +271,7 @@ func Run() {
 	accountRoutes(u)
 	registerPlans(u)
 	u.POST("/plans/generate", generate)
-	// 拍照识器材：识别一次要等模型 3-8 秒，配额按「非会员 3 次 / 会员 30 次每天」算
+	// 拍照识器材：识别一次要等模型 3-8 秒，配额按「非会员 3 次 / 会员 20 次每天」算
 	u.GET("/gear/quota", gearQuotaInfo)
 	u.POST("/gear/recognize", recognizeGear)
 	// 最近 5 条历史与手动改名，不消耗识别次数

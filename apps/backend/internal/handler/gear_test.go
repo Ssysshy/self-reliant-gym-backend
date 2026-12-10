@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -101,6 +102,18 @@ func TestCallGearModel(t *testing.T) {
 	}
 	if rf, _ := body["response_format"].(map[string]any); rf["type"] != "json_object" {
 		t.Fatalf("应要求 JSON 输出：%v", body["response_format"])
+	}
+}
+
+func TestGearDailyLimit(t *testing.T) {
+	if gearDailyLimit != 20 {
+		t.Fatalf("会员每日次数应为 20，当前 %d", gearDailyLimit)
+	}
+	if msg := gearQuotaMessage(true); !strings.Contains(msg, "20") {
+		t.Fatalf("会员超额提示没带 20：%q", msg)
+	}
+	if msg := gearQuotaMessage(false); !strings.Contains(msg, "20") {
+		t.Fatalf("非会员提示没带会员额度：%q", msg)
 	}
 }
 
