@@ -271,6 +271,12 @@ func Run() {
 	accountRoutes(u)
 	registerPlans(u)
 	u.POST("/plans/generate", generate)
+	// 拍照识器材：识别一次要等模型 3-8 秒，配额按「非会员 3 次 / 会员 30 次每天」算
+	u.GET("/gear/quota", gearQuotaInfo)
+	u.POST("/gear/recognize", recognizeGear)
+	// 最近 5 条历史与手动改名，不消耗识别次数
+	u.GET("/gear/history", gearHistoryList)
+	u.PUT("/gear/history/:id", renameGearHistory)
 	registerTraining(u)
 	a := r.Group("/api/admin/v1")
 	if e = bootstrap(admin, password, true); e != nil {
@@ -304,6 +310,8 @@ func Run() {
 	if addr == "" {
 		addr = ":18080"
 	}
-	srv := http.Server{Addr: addr, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, BaseContext: nil}
+	// 读写超时按「手机 4G 传一张照片 + 等模型返回」来留：
+	// 原来的 15/30 秒会把慢网上传和 8 秒的视觉识别直接掐断，用户只看到网络错误。
+	srv := http.Server{Addr: addr, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 60 * time.Second, BaseContext: nil}
 	log.Fatal(srv.ListenAndServe())
 }

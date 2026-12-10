@@ -41,6 +41,19 @@ ENV_FILE=../../.env.production go run ./cmd/api   # 只读这份，指错路径�
 
 前端后台在 `apps/frontend`，`pnpm dev` 启动后由 Vite 把 `/api` 代理到 `127.0.0.1:18080`。
 
+## 拍照识器材
+
+小程序拍照后由后端调火山方舟的豆包视觉模型，返回器材名称与使用说明，并匹配动作库给出可用动作（暂不生成训练计划）。
+
+- 接口：`GET /api/v1/gear/quota`、`POST /api/v1/gear/recognize`（multipart，字段 `image`，≤ 6MB）
+- 历史：`GET /api/v1/gear/history`（本人最近 5 条）、`PUT /api/v1/gear/history/:id`（改名，不扣次数）
+- 配置：`.env` 里填 `ARK_API_KEY`；不填时识别接口返回 503，其它功能不受影响
+- 模型：`ARK_MODEL` 默认 `doubao-seed-2-0-mini-260428`，识别不准可换 `doubao-seed-2-1-lite-260915`
+- 次数：非会员终身 3 次，会员每天 30 次；识别失败（含没认出器材）会退还次数
+- 缓存：按图片 sha256 缓存 30 天，原图不落盘，只存结构化结果；每人另存最近 5 条历史，改名字只改展示名
+- 动作：识别名去掉「坐姿/上斜」等修饰和「机/器」后缀后匹配 `exercises.equipment`，最多 5 条；库内动作可直接进详情，不足由模型补充并标「补充」；训练计划未接入
+- 生产：nginx 只对 `/api/v1/gear/recognize` 放开 `client_max_body_size 8m`；微信后台还要登记 `uploadFile` 合法域名
+
 ## 容器部署
 
 部署文件都集中在 `deploy/`：`Dockerfile`（多阶段，一次构建产出 `web` 和 `api` 两个镜像）、`docker-compose.yml`、`nginx.conf`（容器内）、`nginx.host.conf` + `nginx.limit.conf`（宿主机）。
